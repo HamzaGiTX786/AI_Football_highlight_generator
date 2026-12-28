@@ -1,11 +1,11 @@
 # EA FC 27 Automatic Highlights
 
-Aplicación experimental para Windows que detecta goles en grabaciones MP4 de EA SPORTS FC 27 y genera un recopilatorio sin audio. La interfaz incluye goles de ambos equipos. Con Ollama, el análisis se ejecuta en el ordenador.
+An experimental Windows app that detects goals from both teams in EA SPORTS FC 27 recordings and exports a silent MP4 highlight reel. With Ollama, the analysis runs locally on your computer.
 
-Consulta [la guía de instalación](README_EAFC27.md). Una vez configurado el entorno, abre `Abrir_EA_FC_Highlights.bat` o ejecuta `.venv\Scripts\python.exe -m football_highlights.gui` desde PowerShell.
+Follow the [setup guide](README_EAFC27.md). Once the environment is ready, open `Abrir_EA_FC_Highlights.bat` or run `.venv\Scripts\python.exe -m football_highlights.gui` from PowerShell.
 
-## Créditos y licencia
+## Credits and license
 
-Esta adaptación parte de [AI Football Highlight Generator](https://github.com/HamzaGiTX786/AI_Football_highlight_generator), publicado por [Hamza (HamzaGiTX786)](https://github.com/HamzaGiTX786). Su proyecto aporta la base de muestreo de fotogramas, detección visual, selección de jugadas y montaje en MP4.
+This project builds on [AI Football Highlight Generator](https://github.com/HamzaGiTX786/AI_Football_highlight_generator) by [Hamza (HamzaGiTX786)](https://github.com/HamzaGiTX786), which provides the foundation for frame sampling, visual event detection, clip selection, and MP4 assembly.
 
-Esta adaptación añade una interfaz de Windows, detección de goles de videojuegos apoyada en el marcador y exportación silenciosa. Conserva la licencia [GNU GPL v3](LICENSE) del proyecto original. Es un proyecto independiente para grabaciones de EA SPORTS FC.
+This independent adaptation adds a Windows interface, scoreboard-assisted goal detection, and silent export for EA SPORTS FC recordings. It retains the original project's [GNU GPL v3 license](LICENSE).
