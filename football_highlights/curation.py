@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .models import Clip, Event
+from .models import Clip, Event, EventType
 
 
 def filter_by_importance(events: list[Event], min_importance: int) -> list[Event]:
@@ -11,39 +11,53 @@ def filter_by_importance(events: list[Event], min_importance: int) -> list[Event
 
 
 def dedupe_overlapping(
-    events: list[Event], min_gap_seconds: float = 10.0
+    events: list[Event], min_gap_seconds: float = 3.0
 ) -> list[Event]:
-    """
-    When two events are within `min_gap_seconds` of each other, keep the one
-    with the higher importance (and earlier timestamp on tie).
+    """Remove near-identical duplicate detections without suppressing separate moments.
+
+    Different event types are retained; their clips can later merge when they belong
+    to one sequence (for example a shot followed by a goal).
     """
     if not events:
         return []
     sorted_events = sorted(events, key=lambda e: (e.timestamp, -e.importance))
     kept: list[Event] = []
     for ev in sorted_events:
-        if not kept:
+        duplicate_index = next(
+            (
+                i for i, previous in enumerate(kept)
+                if previous.event_type == ev.event_type
+                and abs(ev.timestamp - previous.timestamp) < min_gap_seconds
+            ),
+            None,
+        )
+        if duplicate_index is None:
             kept.append(ev)
-            continue
-        if ev.timestamp - kept[-1].timestamp < min_gap_seconds:
-            if ev.importance > kept[-1].importance:
-                kept[-1] = ev
-        else:
-            kept.append(ev)
-    return kept
+        elif ev.importance > kept[duplicate_index].importance:
+            kept[duplicate_index] = ev
+    return sorted(kept, key=lambda e: e.timestamp)
 
 
 def expand_to_clips(
     events: list[Event],
-    padding_before: float = 4.0,
-    padding_after: float = 3.0,
+    padding_before: float = 8.0,
+    padding_after: float = 2.0,
     video_duration: float | None = None,
 ) -> list[Clip]:
-    """Turn each event into a Clip with padding on either side."""
+    """Build clips with extra lead-in and a short tail after the event.
+
+    Model action starts are extended backward. Model action ends are capped at
+    `padding_after` seconds after the decisive timestamp to avoid keeping long
+    celebrations or restarts. Missing boundaries use the same asymmetric window.
+    """
     clips: list[Clip] = []
     for ev in events:
-        start = max(0.0, ev.timestamp - padding_before)
-        end = ev.timestamp + padding_after
+        model_start = ev.action_start if ev.action_start is not None else ev.timestamp
+        start = max(0.0, min(model_start, ev.timestamp) - padding_before)
+        if ev.action_end is None:
+            end = ev.timestamp + padding_after
+        else:
+            end = max(ev.timestamp, min(ev.action_end, ev.timestamp + padding_after))
         if video_duration is not None:
             end = min(end, video_duration)
         if end <= start:
@@ -61,7 +75,7 @@ def expand_to_clips(
     return clips
 
 
-def merge_close_clips(clips: list[Clip], max_gap: float = 2.0) -> list[Clip]:
+def merge_close_clips(clips: list[Clip], max_gap: float = 3.0) -> list[Clip]:
     """
     Combine adjacent clips that are within `max_gap` seconds of each other,
     so the final highlight flows naturally without rapid cuts.
@@ -93,13 +107,17 @@ def curate(
     events: list[Event],
     min_importance: int = 3,
     dedupe_gap: float = 10.0,
-    padding_before: float = 4.0,
-    padding_after: float = 3.0,
+    padding_before: float = 8.0,
+    padding_after: float = 2.0,
     merge_gap: float = 2.0,
     video_duration: float | None = None,
 ) -> list[Clip]:
     """Full pipeline: filter -> dedupe -> expand -> merge -> sort."""
-    filtered = filter_by_importance(events, min_importance)
+    filtered = [
+        event
+        for event in filter_by_importance(events, min_importance)
+        if event.event_type is not EventType.OTHER or event.importance >= 4
+    ]
     deduped = dedupe_overlapping(filtered, dedupe_gap)
     clips = expand_to_clips(deduped, padding_before, padding_after, video_duration)
     clips = merge_close_clips(clips, merge_gap)

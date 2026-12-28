@@ -99,6 +99,13 @@ def _run_pipeline(
         f"(model: [bold]{settings.claude_model if settings.backend is Backend.CLAUDE else settings.ollama_model}[/bold])"
     )
 
+    _print_banner("Checking AI backend")
+    try:
+        backend = get_backend(settings)
+        backend.validate()
+    except DetectorError as exc:
+        raise click.ClickException(str(exc)) from exc
+
     settings.output_dir.mkdir(parents=True, exist_ok=True)
 
     _print_banner("Stage 2 / 4 - Sampling frames")
@@ -112,7 +119,6 @@ def _run_pipeline(
         console.print(f"  Split into [bold]{len(batches)}[/bold] batch(es) of up to {frames_per_batch} frames each")
 
         _print_banner("Stage 3 / 4 - Detecting events")
-        backend = get_backend(settings)
         all_events: list[Event] = []
         with Progress(
             SpinnerColumn(),
@@ -126,7 +132,7 @@ def _run_pipeline(
             task = progress.add_task("Analyzing batches", total=len(batches))
             for batch in batches:
                 try:
-                    events = backend.detect(batch)
+                    events = backend.detect(batch, source_video=video_path)
                 except DetectorError as exc:
                     console.print(f"  [red]Backend error:[/red] {exc}")
                     raise click.ClickException(str(exc))

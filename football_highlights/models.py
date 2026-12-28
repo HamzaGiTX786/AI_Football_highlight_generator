@@ -32,7 +32,9 @@ class EventType(str, Enum):
 class Event(BaseModel):
     """A single notable moment in the match."""
 
-    timestamp: float = Field(..., ge=0, description="Seconds into the video")
+    timestamp: float = Field(..., ge=0, description="Decisive moment in seconds into the video")
+    action_start: float | None = Field(default=None, ge=0, description="Estimated start of the attacking action")
+    action_end: float | None = Field(default=None, ge=0, description="Estimated end of the attacking action")
     event_type: EventType
     importance: int = Field(..., ge=1, le=5, description="1=trivial, 5=match-defining")
     description: str = Field(..., min_length=1, max_length=500)
